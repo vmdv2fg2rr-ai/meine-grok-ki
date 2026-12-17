@@ -1,58 +1,46 @@
 # Meine Grok-KI
 
-Eine KI, die sich so ähnlich wie **Grok** (von xAI) verhält.
+Eine KI im Stil von **Grok** (xAI) – jetzt auch direkt im Browser nutzbar wie ChatGPT.
 
-## Was ist drin?
+## Zwei Möglichkeiten
 
-- `system_prompt.txt` – Der komplette System-Prompt, der den Grok-Stil definiert
-- `chat.py` – Ein fertiger Python-Chatbot (Konsolen-Version)
-- `requirements.txt` – Abhängigkeiten
+### 1. Browser-Version (empfohlen – wie ChatGPT)
 
-## Schnellstart
+Einfach die Datei **`index.html`** im Browser öffnen.
 
-### 1. Abhängigkeiten installieren
+1. Gehe ins Repository: https://github.com/vmdv2fg2rr-ai/meine-grok-ki
+2. Klicke auf `index.html`
+3. Klicke auf den Button **Raw**
+4. Rechtsklick → „Speichern unter…“ und speichere die Datei
+5. Doppelklick auf die gespeicherte `index.html` → sie öffnet sich im Browser
+
+Oder noch einfacher:
+- Lade das ganze Repo als ZIP herunter
+- Öffne die `index.html` einfach per Doppelklick
+
+**Einstellungen:**
+- Klicke oben rechts auf ⚙️
+- Trage deinen API-Key ein
+- Fertig. Der Key bleibt nur in deinem Browser (localStorage).
+
+### 2. Python-Konsolen-Version
+
 ```bash
 pip install -r requirements.txt
-```
-
-### 2. API-Key setzen
-Du brauchst einen API-Key von einem OpenAI-kompatiblen Anbieter:
-
-- **xAI / Grok API** (empfohlen, am nächsten am Original): https://console.x.ai
-- OpenAI
-- Groq, Together, Fireworks, DeepSeek, etc.
-- Oder lokal mit Ollama (siehe unten)
-
-Erstelle eine Datei `.env`:
-```env
-OPENAI_API_KEY=dein-api-key-hier
-OPENAI_BASE_URL=https://api.x.ai/v1   # für Grok
-MODEL=grok-beta                       # oder grok-2, etc.
-```
-
-### 3. Chat starten
-```bash
+cp .env.example .env   # dann Key eintragen
 python chat.py
 ```
 
-## Lokaler Betrieb mit Ollama (kostenlos)
+## API-Key Möglichkeiten
 
-1. Installiere [Ollama](https://ollama.com)
-2. Ziehe ein starkes Modell, z.B.:
-   ```bash
-   ollama pull llama3.1
-   # oder mistral, qwen2.5, etc.
-   ```
-3. In der `.env`:
-   ```env
-   OPENAI_API_KEY=ollama
-   OPENAI_BASE_URL=http://localhost:11434/v1
-   MODEL=llama3.1
-   ```
+| Anbieter          | Base URL                        | Modell-Beispiel     |
+|-------------------|---------------------------------|---------------------|
+| xAI / Grok        | `https://api.x.ai/v1`           | `grok-beta`         |
+| OpenAI            | `https://api.openai.com/v1`     | `gpt-4o`            |
+| Groq              | `https://api.groq.com/openai/v1`| `llama-3.3-70b`     |
+| Ollama (lokal)    | `http://localhost:11434/v1`     | `llama3.1`          |
 
-## System-Prompt anpassen
-
-Öffne einfach `system_prompt.txt` und ändere, was du willst.
+Für Ollama: API-Key einfach auf `ollama` setzen.
 
 ---
 

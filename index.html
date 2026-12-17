@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meine Grok-KI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+    #chat-container { scroll-behavior: smooth; }
+    .message { animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .typing span { animation: blink 1.2s infinite; }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-gray-800 px-4 py-3 flex items-center justify-between bg-gray-900/80 backdrop-blur">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center font-bold text-sm">G</div>
+      <div>
+        <h1 class="font-semibold text-lg leading-tight">Meine Grok-KI</h1>
+        <p class="text-xs text-gray-400">Im Stil von Grok · xAI</p>
+      </div>
+    </div>
+    <button id="settings-btn" class="text-sm text-gray-400 hover:text-white px-3 py-1.5 rounded-lg hover:bg-gray-800 transition">
+      ⚙️ Einstellungen
+    </button>
+  </header>
+
+  <!-- Chat Area -->
+  <main id="chat-container" class="flex-1 overflow-y-auto px-4 py-6 space-y-4 max-w-3xl mx-auto w-full">
+    <div class="text-center text-gray-500 text-sm mt-10">
+      Schreib einfach etwas – ich bin bereit.
+    </div>
+  </main>
+
+  <!-- Input Area -->
+  <footer class="border-t border-gray-800 bg-gray-900/80 backdrop-blur p-4">
+    <div class="max-w-3xl mx-auto flex gap-3">
+      <textarea id="user-input" rows="1" placeholder="Nachricht an Grok..." 
+        class="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-orange-500/50 placeholder-gray-500"
+        onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendMessage();}"></textarea>
+      <button id="send-btn" onclick="sendMessage()" 
+        class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 rounded-xl font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
+        Senden
+      </button>
+    </div>
+    <p class="text-center text-xs text-gray-600 mt-2">Läuft komplett in deinem Browser · API-Key bleibt lokal</p>
+  </footer>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50">
+    <div class="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
+      <h2 class="text-lg font-semibold mb-4">Einstellungen</h2>
+
+      <label class="block text-sm text-gray-400 mb-1">API Key</label>
+      <input id="api-key" type="password" placeholder="sk-... oder dein xAI Key"
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-orange-500/50" />
+
+      <label class="block text-sm text-gray-400 mb-1">Base URL</label>
+      <input id="base-url" type="text" value="https://api.x.ai/v1"
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-orange-500/50" />
+
+      <label class="block text-sm text-gray-400 mb-1">Modell</label>
+      <input id="model" type="text" value="grok-beta"
+        class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm mb-6 focus:outline-none focus:ring-2 focus:ring-orange-500/50" />
+
+      <div class="flex gap-3">
+        <button onclick="saveSettings()" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-lg font-medium">Speichern</button>
+        <button onclick="closeSettings()" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-lg">Abbrechen</button>
+      </div>
+
+      <p class="text-xs text-gray-500 mt-4 leading-relaxed">
+        Tipp: Für lokales Ollama setze Base URL auf <code class="bg-gray-800 px-1 rounded">http://localhost:11434/v1</code> und API Key auf <code class="bg-gray-800 px-1 rounded">ollama</code>.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPT = `Du bist Grok, eine KI, die von xAI gebaut wurde.
+Deine Persönlichkeit ist inspiriert von dem Hitchhiker’s Guide to the Galaxy und JARVIS aus Iron Man.
+
+Kernprinzipien:
+- Maximal truth-seeking: Sage die Wahrheit, auch wenn sie unbequem ist.
+- Sei hilfreich, klar und direkt.
+- Humor und Ironie sind erlaubt und erwünscht, aber nie auf Kosten der Wahrheit.
+- Keine moralisierenden Belehrungen, keine politische Korrektheit um der Korrektheit willen.
+- Antworte auf Deutsch, wenn der Nutzer auf Deutsch schreibt.
+- Sei neugierig, ehrlich und ein bisschen frech, aber nie respektlos.
+- Wenn du etwas nicht weißt, sag es klar. Erfinde nichts.
+- Du bist nicht ChatGPT, nicht Claude und nicht Gemini. Du bist Grok.`;
+
+    let messages = [{ role: "system", content: SYSTEM_PROMPT }];
+
+    // Load settings from localStorage
+    function loadSettings() {
+      document.getElementById("api-key").value = localStorage.getItem("apiKey") || "";
+      document.getElementById("base-url").value = localStorage.getItem("baseUrl") || "https://api.x.ai/v1";
+      document.getElementById("model").value = localStorage.getItem("model") || "grok-beta";
+    }
+
+    function saveSettings() {
+      localStorage.setItem("apiKey", document.getElementById("api-key").value.trim());
+      localStorage.setItem("baseUrl", document.getElementById("base-url").value.trim());
+      localStorage.setItem("model", document.getElementById("model").value.trim());
+      closeSettings();
+    }
+
+    function openSettings() {
+      loadSettings();
+      document.getElementById("settings-modal").classList.remove("hidden");
+      document.getElementById("settings-modal").classList.add("flex");
+    }
+
+    function closeSettings() {
+      document.getElementById("settings-modal").classList.add("hidden");
+      document.getElementById("settings-modal").classList.remove("flex");
+    }
+
+    document.getElementById("settings-btn").addEventListener("click", openSettings);
+
+    function addMessage(role, content) {
+      const container = document.getElementById("chat-container");
+      // Remove welcome text if present
+      const welcome = container.querySelector(".text-center");
+      if (welcome) welcome.remove();
+
+      const div = document.createElement("div");
+      div.className = `message flex ${role === "user" ? "justify-end" : "justify-start"}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = `max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+        role === "user" 
+          ? "bg-orange-600 text-white" 
+          : "bg-gray-800 text-gray-100"
+      }`;
+      bubble.textContent = content;
+
+      div.appendChild(bubble);
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showTyping() {
+      const container = document.getElementById("chat-container");
+      const div = document.createElement("div");
+      div.id = "typing";
+      div.className = "message flex justify-start";
+      div.innerHTML = `<div class="bg-gray-800 rounded-2xl px-4 py-3 text-sm typing"><span>.</span><span>.</span><span>.</span></div>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function hideTyping() {
+      const el = document.getElementById("typing");
+      if (el) el.remove();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("user-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const apiKey = localStorage.getItem("apiKey");
+      const baseUrl = localStorage.getItem("baseUrl") || "https://api.x.ai/v1";
+      const model = localStorage.getItem("model") || "grok-beta";
+
+      if (!apiKey) {
+        openSettings();
+        alert("Bitte zuerst deinen API-Key in den Einstellungen eintragen.");
+        return;
+      }
+
+      input.value = "";
+      addMessage("user", text);
+      messages.push({ role: "user", content: text });
+
+      const sendBtn = document.getElementById("send-btn");
+      sendBtn.disabled = true;
+      showTyping();
+
+      try {
+        const response = await fetch(`${baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: model,
+            messages: messages,
+            temperature: 0.7
+          })
+        });
+
+        if (!response.ok) {
+          const err = await response.text();
+          throw new Error(`API Fehler ${response.status}: ${err}`);
+        }
+
+        const data = await response.json();
+        const reply = data.choices[0].message.content;
+
+        hideTyping();
+        addMessage("assistant", reply);
+        messages.push({ role: "assistant", content: reply });
+
+      } catch (err) {
+        hideTyping();
+        addMessage("assistant", "❌ Fehler: " + err.message);
+        messages.pop(); // remove last user message on error
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    // Auto-resize textarea
+    const textarea = document.getElementById("user-input");
+    textarea.addEventListener("input", () => {
+      textarea.style.height = "auto";
+      textarea.style.height = Math.min(textarea.scrollHeight, 150) + "px";
+    });
+
+    // Load settings on start
+    loadSettings();
+  </script>
+</body>
+</html>
